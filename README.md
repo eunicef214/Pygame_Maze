@@ -6,13 +6,13 @@
  
 
 ## Project Description
-This project will involve designing a maze generator. The program will generate a random maze and the user will attempt to navigate the maze to find the shortest path. If the user finds the shortest path, the user wins. 
+This project will involve designing a maze generator and interactive game. The program will generate a random maze, and the user will attempt to navigate through it using the arrow keys to find the shortest path. If the user successfully finds the shortest path, they win the game.
 
-The maze will be implemented as a graph and will use Depth-first search in order to find the shortest distance. The user will navigate through the maze using the arrow keys. 
+The maze will be implemented as a graph. A pathfinding algorithm—such as Breadth-first Search (BFS)—will be used to compute the shortest possible path through the maze. The user’s path will be tracked and compared to this optimal solution once they reach the end of the maze to determine whether they found the shortest path.
 
 
 ## Requirements 
-Pygame and matplotlib in order to display the game to the user. 
+This project will use the pygame library to display the maze and handle keyboard input, and matplotlib may be used for visualizing the maze structure or the shortest path comparison.
 
 ## Milestones 
 Not required for the initial proposal. Complete this section for the revised proposal.
