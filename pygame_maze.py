@@ -165,6 +165,12 @@ class MazeGame:
         while running:
             self.screen.fill(WHITE)
             self.draw_maze()
+
+            # adding the animation at end 
+            if self.player_pos == self.end: 
+                self.show_win_screen()
+
+
             pygame.display.flip()
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -173,6 +179,30 @@ class MazeGame:
                     self.handle_key(event.key)
             self.clock.tick(60)
         pygame.quit()
+
+    def show_win_screen(self):
+        # showing end message 
+        font = pygame.font.SysFont("Arial", 32)
+        text = font.render("End of Maze!", True, (0, 0, 0))
+        text_rect = text.get_rect(center=(self.width * CELL_SIZE // 2, self.height * CELL_SIZE // 2 - 50))
+        self.screen.blit(text, text_rect)
+
+        # next line of text
+        text2 = font.render("Let's see if it is the shortest path...", True, (0, 0, 0))
+        text2_rect = text2.get_rect(center=(self.width * CELL_SIZE // 2, self.height * CELL_SIZE // 2 + 50))
+        self.screen.blit(text2, text2_rect)
+
+        # Allow the user to press any key to exit
+        pygame.display.flip()
+
+        waiting = True
+        while waiting:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    pygame.quit()
+                    waiting = False
+                elif event.type == pygame.KEYDOWN:
+                    waiting = False
 
 
 def main():
