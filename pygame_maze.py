@@ -1,0 +1,184 @@
+import pygame
+import random
+
+CELL_SIZE = 40
+MAZE_WIDTH = 20
+MAZE_HEIGHT = 20
+SCREEN_WIDTH = CELL_SIZE * MAZE_WIDTH
+SCREEN_HEIGHT = CELL_SIZE * MAZE_HEIGHT
+
+
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+BLUE = (0, 0, 255)
+RED = (255, 0, 0)
+GREEN = (0, 200, 0)
+
+
+# Maze is a dict from (row, col) to [left, up, right, down]
+def make_empty_maze(width, height):
+    maze = {}
+    for row in range(height):
+        for col in range(width):
+            maze[(row, col)] = [1, 1, 1, 1] 
+    return maze
+
+# Deltas for directions: L, U, R, D
+DIRS = {
+    0: (0, -1),  # left
+    1: (-1, 0),  # up
+    2: (0, 1),   # right
+    3: (1, 0),   # down
+}
+
+OPPOSITE = {
+    0: 2,
+    1: 3,
+    2: 0,
+    3: 1,
+}
+
+def generate_maze_backtracker(width, height, extra_walls_to_remove=60):
+    maze = make_empty_maze(width, height)
+    visited = set()
+
+    def visit(r, c):
+        visited.add((r, c))
+        directions = [0, 1, 2, 3]
+        random.shuffle(directions)
+        for d in directions:
+            dr, dc = DIRS[d]
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < height and 0 <= nc < width and (nr, nc) not in visited:
+                maze[(r, c)][d] = 0               # Knock down wall to neighbor
+                maze[(nr, nc)][OPPOSITE[d]] = 0   # Knock down wall from neighbor back
+                visit(nr, nc)
+
+    visit(0, 0)  # Start from top-left
+
+    # Knock down extra random walls to create loops
+    all_cells = list(maze.keys())
+    for _ in range(extra_walls_to_remove):
+        r, c = random.choice(all_cells)
+        possible = []
+        for d in range(4):
+            dr, dc = DIRS[d]
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < height and 0 <= nc < width and maze[(r, c)][d] == 1:
+                possible.append((d, (nr, nc)))
+        if possible:
+            d, (nr, nc) = random.choice(possible)
+            maze[(r, c)][d] = 0
+            maze[(nr, nc)][OPPOSITE[d]] = 0
+
+    return maze
+
+def draw_maze(screen, maze, width, height):
+    screen.fill((255, 255, 255))
+    for (row, col), walls in maze.items():
+        x = col * CELL_SIZE
+        y = row * CELL_SIZE
+        if walls[0]:  # left
+            pygame.draw.line(screen, (0, 0, 0), (x, y), (x, y + CELL_SIZE), 2)
+        if walls[1]:  # up
+            pygame.draw.line(screen, (0, 0, 0), (x, y), (x + CELL_SIZE, y), 2)
+        if walls[2]:  # right
+            pygame.draw.line(screen, (0, 0, 0), (x + CELL_SIZE, y), (x + CELL_SIZE, y + CELL_SIZE), 2)
+        if walls[3]:  # down
+            pygame.draw.line(screen, (0, 0, 0), (x, y + CELL_SIZE), (x + CELL_SIZE, y + CELL_SIZE), 2)
+
+    # Draw start (top-left)
+    pygame.draw.rect(screen, (255, 0, 0), (5, 5, CELL_SIZE - 10, CELL_SIZE - 10))  # red
+
+    # Draw end (bottom-right)
+    end_x = (width - 1) * CELL_SIZE + 5
+    end_y = (height - 1) * CELL_SIZE + 5
+    pygame.draw.rect(screen, (0, 0, 0), (end_x, end_y, CELL_SIZE - 10, CELL_SIZE - 10))  # black
+
+
+class MazeGame:
+    def __init__(self, maze, width, height):
+        pygame.init()
+        self.maze = maze
+        self.width = width
+        self.height = height
+        self.screen = pygame.display.set_mode((width * CELL_SIZE, height * CELL_SIZE))
+        pygame.display.set_caption("Maze Game")
+        self.clock = pygame.time.Clock()
+        self.start = (0, 0)
+        self.end = (height - 1, width - 1)
+        self.player_pos = self.start
+        self.path = [self.start]  # Store visited path
+
+    def draw_maze(self):
+        for r in range(self.height):
+            for c in range(self.width):
+                x = c * CELL_SIZE
+                y = r * CELL_SIZE
+                cell = self.maze[(r, c)]
+
+                # color
+                rect_color = WHITE
+                if (r, c) == self.start:
+                    rect_color = BLUE
+                elif (r, c) == self.end:
+                    rect_color = RED
+                elif (r, c) in self.path and (r, c) != self.start:
+                    rect_color = GREEN
+
+                pygame.draw.rect(self.screen, rect_color, (x, y, CELL_SIZE, CELL_SIZE))
+
+                # Draw walls
+                if cell[0]:  # Left
+                    pygame.draw.line(self.screen, BLACK, (x, y), (x, y + CELL_SIZE), 2)
+                if cell[1]:  # Up
+                    pygame.draw.line(self.screen, BLACK, (x, y), (x + CELL_SIZE, y), 2)
+                if cell[2]:  # Right
+                    pygame.draw.line(self.screen, BLACK, (x + CELL_SIZE, y), (x + CELL_SIZE, y + CELL_SIZE), 2)
+                if cell[3]:  # Down
+                    pygame.draw.line(self.screen, BLACK, (x, y + CELL_SIZE), (x + CELL_SIZE, y + CELL_SIZE), 2)
+
+        # Draw the player as a circle
+        pr, pc = self.player_pos
+        px = pc * CELL_SIZE + CELL_SIZE // 2
+        py = pr * CELL_SIZE + CELL_SIZE // 2
+        pygame.draw.circle(self.screen, (0, 0, 0), (px, py), CELL_SIZE // 4)
+
+    def handle_key(self, key):
+        r, c = self.player_pos
+        if key == pygame.K_LEFT and self.maze[(r, c)][0] == 0 and c > 0:
+            c -= 1
+        elif key == pygame.K_UP and self.maze[(r, c)][1] == 0 and r > 0:
+            r -= 1
+        elif key == pygame.K_RIGHT and self.maze[(r, c)][2] == 0 and c < self.width - 1:
+            c += 1
+        elif key == pygame.K_DOWN and self.maze[(r, c)][3] == 0 and r < self.height - 1:
+            r += 1
+
+
+    def run(self):
+        running = True
+        while running:
+            self.screen.fill(WHITE)
+            self.draw_maze()
+            pygame.display.flip()
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    running = False
+                elif event.type == pygame.KEYDOWN:
+                    self.handle_key(event.key)
+            self.clock.tick(60)
+        pygame.quit()
+
+
+
+
+
+def main():
+    maze = generate_maze_backtracker(MAZE_WIDTH, MAZE_HEIGHT, extra_walls_to_remove=80)
+    game = MazeGame(maze, MAZE_WIDTH, MAZE_HEIGHT)
+    game.run()
+
+
+if __name__ == "__main__":
+    main()
