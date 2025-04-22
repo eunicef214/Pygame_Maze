@@ -155,6 +155,10 @@ class MazeGame:
         elif key == pygame.K_DOWN and self.maze[(r, c)][3] == 0 and r < self.height - 1:
             r += 1
 
+        self.player_pos = (r,c)
+        if (r,c) not in self.path: 
+            self.path.append((r,c))
+
 
     def run(self):
         running = True
@@ -171,9 +175,6 @@ class MazeGame:
         pygame.quit()
 
 
-
-
-
 def main():
     maze = generate_maze_backtracker(MAZE_WIDTH, MAZE_HEIGHT, extra_walls_to_remove=80)
     game = MazeGame(maze, MAZE_WIDTH, MAZE_HEIGHT)
@@ -182,3 +183,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
