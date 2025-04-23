@@ -1,6 +1,7 @@
 import pygame
 import random
 
+# set up display 
 CELL_SIZE = 40
 MAZE_WIDTH = 20
 MAZE_HEIGHT = 20
@@ -8,6 +9,7 @@ SCREEN_WIDTH = CELL_SIZE * MAZE_WIDTH
 SCREEN_HEIGHT = CELL_SIZE * MAZE_HEIGHT
 
 
+# set the colors for display 
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
 BLUE = (0, 0, 255)
@@ -17,6 +19,7 @@ YELLOW = (255, 255, 0)
 
 
 # Maze is a dict from (row, col) to [left, up, right, down]
+# referenced code from class
 def make_empty_maze(width, height):
     maze = {}
     for row in range(height):
