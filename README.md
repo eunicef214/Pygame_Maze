@@ -15,4 +15,6 @@ The maze will be implemented as a graph. A pathfinding algorithm—such as Bread
 This project will use the pygame library to display the maze and handle keyboard input, and matplotlib may be used for visualizing the maze structure or the shortest path comparison.
 
 ## Milestones 
-Not required for the initial proposal. Complete this section for the revised proposal.
+- Milestone 1: 
+
+Generate simple game as well as incorporate BFS graph. 
