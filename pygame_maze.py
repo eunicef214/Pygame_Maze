@@ -1,5 +1,31 @@
 import pygame
 import random
+import os
+import platform
+
+pygame.init()
+
+def load_emoji_font():
+    system = platform.system()
+
+    # so others can run program 
+    if system == "Darwin":  # macOS
+        path = "/System/Library/Fonts/Apple Color Emoji.ttc"
+    elif system == "Windows":
+        path = "C:\\Windows\\Fonts\\seguiemj.ttf"
+    elif system == "Linux":
+        path = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+    else:
+        path = None
+
+    if path and os.path.exists(path):
+        try:
+            return pygame.font.Font(path, CELL_SIZE)
+        except Exception as e:
+            print(f"Could not load emoji font: {e}")
+
+    print("Emoji font not found. Falling back to default font.")
+    return pygame.font.SysFont("Arial", CELL_SIZE)
 
 # set up display 
 CELL_SIZE = 40
@@ -7,6 +33,9 @@ MAZE_WIDTH = 20
 MAZE_HEIGHT = 20
 SCREEN_WIDTH = CELL_SIZE * MAZE_WIDTH
 SCREEN_HEIGHT = CELL_SIZE * MAZE_HEIGHT
+
+# adding emoji for character, depending on the program is ran on
+emoji_font = load_emoji_font()
 
 
 # set the colors for display 
@@ -101,7 +130,7 @@ def draw_maze(screen, maze, width, height):
 
 
 class MazeGame:
-    def __init__(self, maze, width, height):
+    def __init__(self, maze, width, height, emoji_font):
         pygame.init()
         self.maze = maze
         self.width = width
@@ -116,6 +145,9 @@ class MazeGame:
 
         # BFS shortest path stored
         self.bfs_path = []
+
+        # store font for emoji
+        self.emoji_font = emoji_font
 
     def draw_maze(self):
         for r in range(self.height):
@@ -137,6 +169,8 @@ class MazeGame:
 
                 
                 pygame.draw.rect(self.screen, rect_color, (x, y, CELL_SIZE, CELL_SIZE))
+                # add details to maze
+                pygame.draw.rect(self.screen, (200, 200, 200), (x, y, CELL_SIZE, CELL_SIZE), 1)  
 
                 # Draw walls
                 if cell[0]:  # Left
@@ -148,11 +182,23 @@ class MazeGame:
                 if cell[3]:  # Down
                     pygame.draw.line(self.screen, BLACK, (x, y + CELL_SIZE), (x + CELL_SIZE, y + CELL_SIZE), 2)
 
-        # Draw the player as a circle
+        # Draw the player as a emoji (with shadow)
         pr, pc = self.player_pos
         px = pc * CELL_SIZE + CELL_SIZE // 2
         py = pr * CELL_SIZE + CELL_SIZE // 2
-        pygame.draw.circle(self.screen, (0, 0, 0), (px, py), CELL_SIZE // 4)
+
+
+        # emoji on top
+        try: 
+            emoji_surface = self.emoji_font.render("👾", True, (0, 0, 0))
+            emoji_surface = pygame.transform.smoothscale(emoji_surface, (int(CELL_SIZE * 0.6), int(CELL_SIZE * 0.6)))
+            emoji_rect = emoji_surface.get_rect(center=(px, py))
+            self.screen.blit(emoji_surface, emoji_rect)
+        except: # if emoji is not able to load, use a circle
+            pygame.draw.circle(self.screen, (0, 0, 0), (px, py), CELL_SIZE // 4)
+
+
+
 
     def handle_key(self, key):
         old_pos = self.player_pos
@@ -266,11 +312,6 @@ class MazeGame:
         result_rect = result_text.get_rect(center=(self.width * CELL_SIZE // 2, self.height * CELL_SIZE // 2))
         self.screen.blit(result_text, result_rect)
 
-        # next line of text
-        text2 = font.render("Click any key for the shortest path...", True, (0, 0, 0))
-        text2_rect = text2.get_rect(center=(self.width * CELL_SIZE // 2, self.height * CELL_SIZE // 2 + 50))
-        self.screen.blit(text2, text2_rect)
-
         for cell in self.bfs_path:
             x, y = cell
             pygame.draw.rect(self.screen, (255, 255, 0), (x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE))
@@ -291,7 +332,7 @@ class MazeGame:
 
 def main():
     maze = generate_maze_backtracker(MAZE_WIDTH, MAZE_HEIGHT, extra_walls_to_remove=80)
-    game = MazeGame(maze, MAZE_WIDTH, MAZE_HEIGHT)
+    game = MazeGame(maze, MAZE_WIDTH, MAZE_HEIGHT, emoji_font)
     game.run()
 
 

@@ -18,3 +18,6 @@ This project will use the pygame library to display the maze and handle keyboard
 - Milestone 1: 
 
 Generate simple game as well as incorporate BFS graph. 
+
+- Milestone 2: 
+Create better graphics for game. 
