@@ -300,6 +300,15 @@ class MazeGame:
 
     def show_win_screen(self):
         # showing end message 
+        result_message = self.compare_paths()
+        took_shortest = "shortest" in result_message
+
+        self.draw_maze()
+
+        for r, c in self.bfs_path:
+            pygame.draw.rect(self.screen, YELLOW, (c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE))
+
+
         font = pygame.font.SysFont("Arial", 32)
         text = font.render("End of Maze!", True, (0, 0, 0))
         text_rect = text.get_rect(center=(self.width * CELL_SIZE // 2, self.height * CELL_SIZE // 2 - 50))
@@ -308,7 +317,8 @@ class MazeGame:
         result_message = self.compare_paths()
 
         result_font = pygame.font.SysFont("Arial", 28)
-        result_text = result_font.render(result_message, True, (255, 215, 0) if "shortest" in result_message else (200, 0, 0))
+        result_color = (0, 0, 255) if took_shortest else (200, 0, 0)
+        result_text = result_font.render(result_message, True, result_color)
         result_rect = result_text.get_rect(center=(self.width * CELL_SIZE // 2, self.height * CELL_SIZE // 2))
         self.screen.blit(result_text, result_rect)
 
