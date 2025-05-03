@@ -222,7 +222,7 @@ class MazeGame:
 
 
     # add method for BFS for shortest path, more than 1
-    def bfs(self, start, goal, max_paths=20):
+    def bfs(self, start, goal, max_paths=50):
         queue = deque([start])
         visited = {start: 0}
         prev = defaultdict(list)
@@ -276,7 +276,7 @@ class MazeGame:
 
     def compare_paths(self):
         # Get the shortest path using BFS
-        all_bfs_paths = self.bfs(self.start, self.end, max_paths=20)
+        all_bfs_paths = self.bfs(self.start, self.end, max_paths=50)
 
         if not all_bfs_paths:
             print("No path found using BFS.")
@@ -287,9 +287,8 @@ class MazeGame:
         
         # Compare the user's path to the BFS path
         user_path_set = set(self.path)
-        bfs_path_set = set(self.bfs_path)
-        
-        if user_path_set == bfs_path_set:
+        bfs_path_set_list = [set(p) for p in all_bfs_paths]
+        if any(user_path_set == bfs_set for bfs_set in bfs_path_set_list):
             return "You took the shortest path!"
         else:
             return "You did not take the shortest path..."
