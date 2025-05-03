@@ -21,4 +21,4 @@ Generate simple game as well as incorporate BFS graph.
 
 - Milestone 2: 
 
-Create better graphics for game and stores more BFS shortest paths for user comparison. 
+Create better graphics for game and store more BFS shortest paths for user comparison. 
