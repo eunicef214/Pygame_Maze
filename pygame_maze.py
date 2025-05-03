@@ -2,6 +2,7 @@ import pygame
 import random
 import os
 import platform
+from collections import deque, defaultdict
 
 pygame.init()
 
@@ -220,55 +221,73 @@ class MazeGame:
                 self.path.append(new_pos)
 
 
-    # add method for BFS for shortest path 
-    def bfs(self, start, goal):
-        queue = [start]
-        visited = set([start])
-        prev = {}
+    # add method for BFS for shortest path, more than 1
+    def bfs(self, start, goal, max_paths=20):
+        queue = deque([start])
+        visited = {start: 0}
+        prev = defaultdict(list)
+        min_path_length = None
 
         while queue:
-            u = queue.pop(0)
-            if u == goal:
+            u = queue.popleft()
+            if min_path_length is not None and visited[u] > min_path_length:
                 break
+            if u == goal:
+                min_path_length = visited[u]
+                continue
 
             r,c = u
             # check the neighbors
             dir_map = {(-1, 0): 1, (1, 0): 3, (0, -1): 0, (0, 1): 2}
             for dr, dc in dir_map:
                 nr, nc = r + dr, c + dc
+                v = (nr, nc)
                 if 0 <= nr < self.height and 0 <= nc < self.width:
                     wall_idx = dir_map[(dr, dc)]
-                    if self.maze[(r, c)][wall_idx] == 0 and (nr, nc) not in visited:
-                        visited.add((nr, nc))
-                        prev[(nr, nc)] = (r, c)
-                        queue.append((nr, nc))
+                    if self.maze[(r, c)][wall_idx] == 0:
+                        if v not in visited:
+                            visited[v] = visited[u] + 1
+                            queue.append(v)
+                            prev[v].append(u)
+                        elif visited[v] == visited[u] + 1:
+                            prev[v].append(u)
 
         # Reconstruct the shortest path
-        path = []
-        curr = goal
-        while curr != start:
-            path.append(curr)
-            curr = prev[curr]
-        path.append(start)
-        path.reverse()
-        
-        return path
+        all_paths = []
+        path_count = 0
+
+
+        def backtrack(path, node):
+            nonlocal path_count
+            if path_count >= max_paths:
+                return
+            if node == start:
+                all_paths.append([start] + path[::-1])
+                path_count += 1
+                return
+            for parent in prev[node]:
+                backtrack(path + [node], parent)
+
+        if goal in prev:
+            backtrack([], goal)
+
+        return all_paths
 
 
     def compare_paths(self):
         # Get the shortest path using BFS
-        bfs_path = self.bfs(self.start, self.end)
+        all_bfs_paths = self.bfs(self.start, self.end, max_paths=20)
 
-        if not bfs_path:
+        if not all_bfs_paths:
             print("No path found using BFS.")
-            return
+            return "No path found."
 
         # store for visualization
-        self.bfs_path = bfs_path
+        self.bfs_path = all_bfs_paths[0]
         
         # Compare the user's path to the BFS path
         user_path_set = set(self.path)
-        bfs_path_set = set(bfs_path)
+        bfs_path_set = set(self.bfs_path)
         
         if user_path_set == bfs_path_set:
             return "You took the shortest path!"
@@ -279,42 +298,40 @@ class MazeGame:
 
     def run(self):
         self.running = True
+        game_over = False
         while self.running:
-            self.screen.fill(WHITE)
-            self.draw_maze()
+            if not game_over:
+                self.screen.fill(WHITE)
+                self.draw_maze()
+                pygame.display.flip()
 
-            # adding the animation at end 
-            if self.player_pos == self.end: 
-                self.show_win_screen()
-
-
-            pygame.display.flip()
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
                 elif event.type == pygame.KEYDOWN:
-                    self.handle_key(event.key)
+                    if not game_over:
+                        self.handle_key(event.key)
+
+            if self.player_pos == self.end and not game_over: 
+                self.show_win_screen()
+                game_over = True
+
             self.clock.tick(60)
-            pygame.display.flip()
-        pygame.quit()
+
+
 
     def show_win_screen(self):
         # showing end message 
         result_message = self.compare_paths()
         took_shortest = "shortest" in result_message
 
+
         self.draw_maze()
-
-        for r, c in self.bfs_path:
-            pygame.draw.rect(self.screen, YELLOW, (c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE))
-
 
         font = pygame.font.SysFont("Arial", 32)
         text = font.render("End of Maze!", True, (0, 0, 0))
         text_rect = text.get_rect(center=(self.width * CELL_SIZE // 2, self.height * CELL_SIZE // 2 - 50))
         self.screen.blit(text, text_rect)
-
-        result_message = self.compare_paths()
 
         result_font = pygame.font.SysFont("Arial", 28)
         result_color = (0, 0, 255) if took_shortest else (200, 0, 0)
@@ -322,9 +339,6 @@ class MazeGame:
         result_rect = result_text.get_rect(center=(self.width * CELL_SIZE // 2, self.height * CELL_SIZE // 2))
         self.screen.blit(result_text, result_rect)
 
-        for cell in self.bfs_path:
-            x, y = cell
-            pygame.draw.rect(self.screen, (255, 255, 0), (x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE))
 
         pygame.display.flip()
 
